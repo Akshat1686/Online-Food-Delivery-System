@@ -1,0 +1,23 @@
+RestaurantID,ItemID,ItemName,Price
+1,1,Margherita,250
+1,2,Veg Extravaganza,399
+1,3,Pepsi,60
+2,1,McAlooTikki,120
+2,2,Fries,80
+2,3,Coke,60
+3,1,Veg Sub,199
+3,2,Chicken Sub,249
+4,1,Whopper,180
+4,2,Paneer Burger,150
+5,1,Cheese Burst,350
+5,2,Garlic Bread,120
+6,1,Hot Wings,220
+6,2,Popcorn Chicken,199
+7,1,Cold Coffee,180
+7,2,Java Chip Frappuccino,299
+8,1,Taco Supreme,200
+8,2,Nachos,150
+9,1,Momo Platter,220
+9,2,Fried Momo,160
+10,1,Vanilla Scoop,90
+10,2,Brownie Sundae,180
