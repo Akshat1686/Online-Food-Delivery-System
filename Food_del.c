@@ -588,18 +588,33 @@ VisitNode *insert_visit(VisitNode *root, char *userName, char *gender, char *typ
         return n;
     }
 
-    int cmp = strcmp(userName, root->userName);
-    if (cmp == 0) cmp = strcmp(restaurantName, root->restaurantName);
+    // --- Step 1: Gender-based splitting ---
+    // Left = Male users, Right = Female users
+    int genderCmp = strcasecmp(gender, root->gender);
+    if (genderCmp != 0) {
+        if (strcasecmp(gender, "Male") == 0) {
+            root->left = insert_visit(root->left, userName, gender, type, restaurantName);
+        } else {
+            root->right = insert_visit(root->right, userName, gender, type, restaurantName);
+        }
+        return root;
+    }
 
-    if (cmp == 0) {
-        root->visitCount++;
-    } else if (cmp < 0) {
+    // --- Step 2: Inside same gender, sort alphabetically by username and restaurant ---
+    int nameCmp = strcmp(userName, root->userName);
+    if (nameCmp == 0) nameCmp = strcmp(restaurantName, root->restaurantName);
+
+    if (nameCmp == 0) {
+        root->visitCount++;  // same user-restaurant pair → increment visit count
+    } else if (nameCmp < 0) {
         root->left = insert_visit(root->left, userName, gender, type, restaurantName);
     } else {
         root->right = insert_visit(root->right, userName, gender, type, restaurantName);
     }
+
     return root;
 }
+
 /* ---------- Unique Order ID Generator ---------- */
 int load_last_order_id() {
     FILE *fp = fopen("order_id_counter.txt", "r");

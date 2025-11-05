@@ -1,4 +1,4 @@
 OrderID,CustomerName,RestaurantID,CustomerType,BillAmount,Status
-1001,Akshat,2,Premium,267.00,Preparing
-1002,Mehal,5,Premium,1505.00,Preparing
-1003,Akshat,2,Premium,272.00,Placed
+1001,Akshat,2,Premium,267.00,Out for Delivery
+1002,Mehal,5,Premium,1505.00,Out for Delivery
+1003,Akshat,2,Premium,272.00,Preparing
