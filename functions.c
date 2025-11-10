@@ -1,59 +1,4 @@
-
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
-#include <time.h>
-
-#define MAX_NAME 64
-#define MAX_MENU_ITEMS 30
-#define MAX_USERS 100
-#define MAX_ORDERS 500
-#define TAX_PERCENT 5.0
-
-typedef enum { REGULAR = 1, PREMIUM = 2 } CustomerType;
-
-typedef struct {
-    int id;
-    char name[MAX_NAME];
-    double price;
-} MenuItem;
-
-typedef struct Restaurant {
-    int id;
-    char name[MAX_NAME];
-    double avg_rating;
-    int rating_count;
-    MenuItem menu[MAX_MENU_ITEMS];
-    int menu_count;
-    struct Restaurant *next;
-} Restaurant;
-
-typedef struct {
-    int id;
-    char name[MAX_NAME];
-    char type[16];
-    char gender[10];
-    char phone[24];
-} User;
-
-typedef struct {
-    int orderId;
-    char customerName[MAX_NAME];
-    int restaurantId;
-    CustomerType ctype;
-    double billAmount;
-    int statusIndex; /* 0:Placed,1:Preparing,2:Out for Delivery,3:Delivered */
-    char status[32];
-    long seq; /* sequence to break ties */
-} Order;
-
-/* BST for ratings (used only for display) */
-typedef struct RatingNode {
-    int id;
-    char name[MAX_NAME];
-    double rating;
-    struct RatingNode *left, *right;
-} RatingNode;
+#include "Food_del.h"
 
 /* Globals */
 Restaurant *restaurant_head = NULL;
@@ -69,36 +14,9 @@ const char *status_states[] = {"Placed","Preparing","Out for Delivery","Delivere
 
 RatingNode *rating_root = NULL;
 
-/* Priority Queue (max-heap) for pending orders */
-typedef struct {
-    Order **arr;
-    int size;
-    int capacity;
-} OrderPQ;
-
 OrderPQ *orderPQ = NULL;
 
-/* ---------- USER VISIT TRACKING USING BST ---------- */
-
-typedef struct VisitNode {
-    char userName[MAX_NAME];
-    char gender[10];
-    char type[10];
-    char restaurantName[MAX_NAME];
-    int visitCount;
-    struct VisitNode *left, *right;
-} VisitNode;
-
 VisitNode *visit_root = NULL;
-
-/* --- Function Prototypes for Visits --- */
-void record_visit(char *userName, char *gender, char *type, char *restaurantName);
-VisitNode *insert_visit(VisitNode *root, char *userName, char *gender, char *type, char *restaurantName);
-VisitNode *find_visit(VisitNode *root, char *userName, char *restaurantName);
-void save_visits_to_csv(VisitNode *root, FILE *fp);
-void load_visits_from_csv();
-void display_visits_inorder(VisitNode *root);
-
 
 /* ---------- Utility ---------- */
 void *xmalloc(size_t s){ void *p = malloc(s); if(!p){ printf("Memory error\n"); exit(1);} return p; }
@@ -106,14 +24,7 @@ int str_ieq(const char *a,const char *b){ return strcasecmp(a,b)==0; }
 
 /* ---------- File loaders/savers ---------- */
 void ensure_orders_file_exists(){
-    FILE *f = fopen("orders.csv","r");
-    if(!f){
-        f = fopen("orders.csv","w");
-        if(f){
-            fprintf(f,"OrderID,CustomerName,RestaurantID,CustomerType,BillAmount,Status\n");
-            fclose(f);
-        }
-    } else fclose(f);
+    /* In-memory run: no files created */
 }
 
 void load_users(){
@@ -223,45 +134,14 @@ void save_restaurants_to_csv(){
 
 /* Save orders to CSV (persist after any change) */
 void save_orders_to_csv(){
-    FILE *fp = fopen("orders.csv","w");
-    if(!fp) return;
-    fprintf(fp,"OrderID,CustomerName,RestaurantID,CustomerType,BillAmount,Status\n");
-    for(int i=0;i<orderCount;i++){
-        fprintf(fp,"%d,%s,%d,%s,%.2f,%s\n",
-            orders[i].orderId,
-            orders[i].customerName,
-            orders[i].restaurantId,
-            (orders[i].ctype==PREMIUM) ? "Premium":"Regular",
-            orders[i].billAmount,
-            orders[i].status);
-    }
-    fclose(fp);
+    /* In-memory run: do not persist orders */
 }
 
 /* Load orders from CSV into orders[] (but DO NOT auto-advance here).
    We'll perform ONE auto-advance pass later at startup if desired.
 */
 void load_orders_from_csv(){
-    FILE *fp = fopen("orders.csv","r");
-    if(!fp) return;
-    char line[512];
-    if(!fgets(line,sizeof(line),fp)){ fclose(fp); return; } /* skip header */
-    while(fgets(line,sizeof(line),fp)){
-        if(orderCount >= MAX_ORDERS) break;
-        Order o; char ctypeStr[16];
-        /* OrderID,CustomerName,RestaurantID,CustomerType,BillAmount,Status */
-        if(sscanf(line,"%d,%[^,],%d,%[^,],%lf,%[^,\n]",
-                  &o.orderId, o.customerName, &o.restaurantId, ctypeStr, &o.billAmount, o.status) >= 6){
-            o.ctype = (str_ieq(ctypeStr,"Premium")) ? PREMIUM : REGULAR;
-            if(str_ieq(o.status,"Placed")) o.statusIndex = 0;
-            else if(str_ieq(o.status,"Preparing")) o.statusIndex = 1;
-            else if(str_ieq(o.status,"Out for Delivery")) o.statusIndex = 2;
-            else o.statusIndex = 3;
-            o.seq = ++globalSeq; /* assign sequence for tie-breaking if re-inserted */
-            orders[orderCount++] = o;
-        }
-    }
-    fclose(fp);
+    /* In-memory run: start with empty orders */
 }
 
 /* ---------- Rating BST for display ---------- */
@@ -398,7 +278,7 @@ void compute_bill_for_order(Order *o, Restaurant *r){
     double deliveryFee = distance * 5.0;
     double tax = subtotal * (TAX_PERCENT/100.0);
     o->billAmount = subtotal + tax + deliveryFee;
-    printf("\nSubtotal: ₹%.2f\nTax: ₹%.2f\nDelivery(₹5/km, %d km): ₹%.2f\nTotal: ₹%.2f\n",
+    printf("\nSubtotal: Rs.%.2f\nTax: Rs.%.2f\nDelivery(Rs.5/km, %d km): Rs.%.2f\nTotal: Rs.%.2f\n",
         subtotal, tax, distance, deliveryFee, o->billAmount);
 }
 
@@ -506,7 +386,7 @@ void show_menu_for_rest(int restId){
     if(!r){ printf("Invalid restaurant\n"); return; }
     printf("\nMenu for %s\nID\tItem\t\tPrice\n", r->name);
     for(int i=0;i<r->menu_count;i++){
-        printf("%d\t%-15s\t₹%.2f\n", r->menu[i].id, r->menu[i].name, r->menu[i].price);
+        printf("%d\t%-15s\tRs.%.2f\n", r->menu[i].id, r->menu[i].name, r->menu[i].price);
     }
 }
 
@@ -515,7 +395,7 @@ void show_all_orders(){
     for(int i=0;i<orderCount;i++){
         Restaurant *r = restaurant_head;
         while(r && r->id != orders[i].restaurantId) r = r->next;
-        printf("%d\t%-10s\t%-12s\t%-15s\t₹%.2f\n",
+        printf("%d\t%-10s\t%-12s\t%-15s\tRs.%.2f\n",
             orders[i].orderId, orders[i].customerName,
             r ? r->name : "Unknown",
             orders[i].status, orders[i].billAmount);
@@ -617,29 +497,18 @@ VisitNode *insert_visit(VisitNode *root, char *userName, char *gender, char *typ
 
 /* ---------- Unique Order ID Generator ---------- */
 int load_last_order_id() {
-    FILE *fp = fopen("order_id_counter.txt", "r");
-    if (!fp) return 1000;  // start from 1001 if file doesn’t exist
-    int id = 1000;
-    fscanf(fp, "%d", &id);
-    fclose(fp);
-    return id;
+    /* In-memory run: reset counter every start */
+    return 1000;
 }
 
 void save_last_order_id(int id) {
-    FILE *fp = fopen("order_id_counter.txt", "w");
-    if (!fp) return;
-    fprintf(fp, "%d", id);
-    fclose(fp);
+    /* In-memory run: do not persist counter */
 }
 
 /* Record visit (called when placing an order) */
 void record_visit(char *userName, char *gender, char *type, char *restaurantName) {
+    /* In-memory run: only update tree */
     visit_root = insert_visit(visit_root, userName, gender, type, restaurantName);
-    FILE *fp = fopen("visits.csv", "w");
-    if (!fp) return;
-    fprintf(fp, "User,Gender,Type,Restaurant,VisitCount\n");
-    save_visits_to_csv(visit_root, fp);
-    fclose(fp);
 }
 
 /* Recursive save */
@@ -653,21 +522,7 @@ void save_visits_to_csv(VisitNode *root, FILE *fp) {
 
 /* Load from CSV at startup */
 void load_visits_from_csv() {
-    FILE *fp = fopen("visits.csv", "r");
-    if (!fp) return;
-    char line[256];
-    fgets(line, sizeof(line), fp); // skip header
-    while (fgets(line, sizeof(line), fp)) {
-        char uname[MAX_NAME], gender[10], type[10], restName[MAX_NAME];
-        int count;
-        if (sscanf(line, "%[^,],%[^,],%[^,],%[^,],%d",
-                   uname, gender, type, restName, &count) == 5) {
-            for (int i = 0; i < count; i++) {
-                visit_root = insert_visit(visit_root, uname, gender, type, restName);
-            }
-        }
-    }
-    fclose(fp);
+    /* In-memory run: start with empty visits */
 }
 
 /* Inorder traversal to show visits */
@@ -679,101 +534,3 @@ void display_visits_inorder(VisitNode *root) {
     display_visits_inorder(root->right);
 }
 
-/* ---------- Main flow ---------- */
-int main(){
-    srand((unsigned)time(NULL));
-
-    ensure_orders_file_exists();
-
-    load_users();
-    load_restaurants();
-    load_menu();
-    load_orders_from_csv(); /* load previous orders into orders[] (no auto-advance here) */
-    load_visits_from_csv(); 
-    nextOrderId = load_last_order_id() + 1;
-
-    for(int i=0;i<orderCount;i++){
-        if(orders[i].statusIndex < 3){
-            orders[i].statusIndex++;
-            strncpy(orders[i].status, status_states[orders[i].statusIndex], sizeof(orders[i].status)-1);
-        }
-    }
-    save_orders_to_csv();
-
-    /* Build rating tree for display */
-    rebuild_rating_tree();
-
-    /* Create PQ and load pending orders */
-    orderPQ = create_order_pq(128);
-    load_pending_orders_into_pq(orderPQ);
-
-    int choice;
-    while(1){
-        printf("\n=== FOOD DELIVERY ===\n");
-        printf("1. Show Restaurants\n2. Place Order\n3. Process Next Order (by priority)\n4. Show All Orders\n5. Show Top Rated\n6. Register User\n7. Cancel Order\n8. Show User Visit History\n9. Exit\n");
-
-        printf("Choose: ");
-        if(scanf("%d", &choice)!=1){ break; }
-        getchar();
-        if(choice==1){
-            show_restaurants();
-        } else if(choice==2){
-            /* place order */
-            char cust[MAX_NAME]; CustomerType ctype;
-            if(!login_user(cust,&ctype)) continue;
-            show_restaurants();
-            printf("Choose Restaurant ID: ");
-            int rid; scanf("%d",&rid); getchar();
-            Restaurant *r = restaurant_head;
-            while(r && r->id != rid) r = r->next;
-            if(!r){ printf("Invalid restaurant\n"); continue; }
-            show_menu_for_rest(rid);
-            Order newO;
-            newO.orderId = nextOrderId++;
-            strncpy(newO.customerName,cust,MAX_NAME-1);
-            newO.restaurantId = rid;
-            newO.ctype = ctype;
-            newO.statusIndex = 0;
-            strncpy(newO.status, status_states[0], sizeof(newO.status)-1);
-            newO.seq = ++globalSeq;
-            compute_bill_for_order(&newO, r);
-            add_order_to_system(&newO, orderPQ);
-            printf("Order placed (ID %d)\n", newO.orderId);
-            // After successfully placing the order
-          char gender[10] = "Unknown";
-        for(int i=0; i<userCount; i++){
-        if(str_ieq(users[i].name, cust)){
-            strcpy(gender, users[i].gender);
-            break;
-        }
-    }
-record_visit(cust, gender, (ctype==PREMIUM)?"Premium":"Regular", r->name);
-printf("Visit recorded for %s at %s.\n", cust, r->name);
-            save_last_order_id(newO.orderId);
-
-
-        } else if(choice==3){
-            process_next_order(orderPQ);
-        } else if(choice==4){
-            show_all_orders();
-        } else if(choice==5){
-            printf("\nTop Rated Restaurants:\n");
-            rebuild_rating_tree();
-            show_top_rated(rating_root);
-        }else if(choice==6){
-            register_user();
-        } else if(choice==7){
-            cancel_order(orderPQ);
-        } else if(choice==8){
-            printf("\n=== USER VISIT HISTORY ===\n");
-            display_visits_inorder(visit_root);
-        } else if(choice==9){
-            printf("Exiting...\n");
-            break;
-        }else {
-            printf("Invalid choice\n");
-        }
-    }
-
-    return 0;
-}
