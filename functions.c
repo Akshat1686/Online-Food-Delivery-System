@@ -1,6 +1,8 @@
 #include "Food_del.h"
 
 /* Globals */
+int global_max_menu_items = DEFAULT_MAX_MENU_ITEMS;
+double global_tax_percent = DEFAULT_TAX_PERCENT;
 Restaurant *restaurant_head = NULL;
 User users[MAX_USERS];
 int userCount = 0;
@@ -61,6 +63,8 @@ void load_restaurants(){
     while(fgets(line,sizeof(line),fp)){
         if(orderCount >= MAX_ORDERS) break; /* irrelevant */
         Restaurant *r = xmalloc(sizeof(Restaurant));
+        r->menu = xmalloc(sizeof(MenuItem) * global_max_menu_items);
+        r->max_menu_items = global_max_menu_items;
         r->menu_count = 0;
         r->next = restaurant_head;
         /* expected CSV: ID,Name,AverageRating,RatingCount  OR RestaurantID,Name,Zone,AverageRating,RatingCount
@@ -103,7 +107,7 @@ void load_menu(){
             Restaurant *r = restaurant_head;
             while(r){
                 if(r->id == restId){
-                    if(r->menu_count < MAX_MENU_ITEMS){
+                    if(r->menu_count < r->max_menu_items){
                         r->menu[r->menu_count].id = itemId;
                         strncpy(r->menu[r->menu_count].name,itemName,MAX_NAME-1);
                         r->menu[r->menu_count].price = price;
@@ -244,16 +248,34 @@ int login_user(char *nameOut, CustomerType *ctypeOut){
 void register_user(){
     char name[MAX_NAME], type[16], gender[10], phone[24];
     printf("Enter name: "); fgets(name,sizeof(name),stdin); name[strcspn(name,"\n")]=0;
-    printf("Type (Regular/Premium): "); fgets(type,sizeof(type),stdin); type[strcspn(type,"\n")]=0;
+    int typeChoice = -1;
+    char typeStr[16];
+    while(1){
+        printf("Type (1=Regular, 2=Premium): "); 
+        if(fgets(type, sizeof(type), stdin)){
+            type[strcspn(type,"\n")] = 0;
+            typeChoice = atoi(type);
+            if(typeChoice == 1){
+                strcpy(typeStr, "Regular");
+                break;
+            } else if(typeChoice == 2){
+                strcpy(typeStr, "Premium");
+                break;
+            } else {
+                printf("Error: Enter valid customer type (1 or 2)\n");
+            }
+        }
+    }
+    
     printf("Gender (Male/Female): "); fgets(gender,sizeof(gender),stdin); gender[strcspn(gender,"\n")]=0;
     printf("Phone: "); fgets(phone,sizeof(phone),stdin); phone[strcspn(phone,"\n")]=0;
     FILE *fp = fopen("users.csv","a");
     if(!fp) { printf("Cannot open users.csv for append\n"); return; }
     int id = userCount+1;
-    fprintf(fp,"%d,%s,%s,%s,%s\n", id, name, type, gender, phone);
+    fprintf(fp,"%d,%s,%s,%s,%s\n", id, name, typeStr, gender, phone);
     fclose(fp);
     strncpy(users[userCount].name, name, MAX_NAME-1);
-    strncpy(users[userCount].type, type, 15);
+    strncpy(users[userCount].type, typeStr, 15);
     strncpy(users[userCount].gender, gender, 9);
     strncpy(users[userCount].phone, phone, 23);
     users[userCount].id = id;
@@ -276,7 +298,7 @@ void compute_bill_for_order(Order *o, Restaurant *r){
     }
     int distance = (rand()%10) + 1;
     double deliveryFee = distance * 5.0;
-    double tax = subtotal * (TAX_PERCENT/100.0);
+    double tax = subtotal * (global_tax_percent/100.0);
     o->billAmount = subtotal + tax + deliveryFee;
     printf("\nSubtotal: Rs.%.2f\nTax: Rs.%.2f\nDelivery(Rs.5/km, %d km): Rs.%.2f\nTotal: Rs.%.2f\n",
         subtotal, tax, distance, deliveryFee, o->billAmount);
@@ -388,6 +410,7 @@ void show_menu_for_rest(int restId){
     for(int i=0;i<r->menu_count;i++){
         printf("%d\t%-15s\tRs.%.2f\n", r->menu[i].id, r->menu[i].name, r->menu[i].price);
     }
+    printf("Items: %d / %d (loaded / max)\n", r->menu_count, r->max_menu_items);
 }
 
 void show_all_orders(){

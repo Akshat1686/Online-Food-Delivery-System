@@ -7,10 +7,11 @@
 #include <time.h>
 
 #define MAX_NAME 64
-#define MAX_MENU_ITEMS 30
 #define MAX_USERS 100
 #define MAX_ORDERS 500
 #define TAX_PERCENT 5.0
+#define DEFAULT_MAX_MENU_ITEMS 30
+#define DEFAULT_TAX_PERCENT 5.0
 
 typedef enum { REGULAR = 1, PREMIUM = 2 } CustomerType;
 
@@ -25,8 +26,9 @@ typedef struct Restaurant {
     char name[MAX_NAME];
     double avg_rating;
     int rating_count;
-    MenuItem menu[MAX_MENU_ITEMS];
+    MenuItem *menu;
     int menu_count;
+    int max_menu_items;
     struct Restaurant *next;
 } Restaurant;
 
@@ -75,6 +77,8 @@ typedef struct VisitNode {
 } VisitNode;
 
 /* Global variable declarations */
+extern int global_max_menu_items;
+extern double global_tax_percent;
 extern Restaurant *restaurant_head;
 extern User users[];
 extern int userCount;

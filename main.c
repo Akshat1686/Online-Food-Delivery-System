@@ -1,7 +1,30 @@
 #include "Food_del.h"
 
-int main(){
+int main(int argc, char *argv[]){
     srand((unsigned)time(NULL));
+    global_max_menu_items = DEFAULT_MAX_MENU_ITEMS;
+    if(argc > 1){
+        global_max_menu_items = atoi(argv[1]);
+        if(global_max_menu_items <= 0){
+            printf("Invalid MAX_MENU_ITEMS value. Using default: %d\n", DEFAULT_MAX_MENU_ITEMS);
+            global_max_menu_items = DEFAULT_MAX_MENU_ITEMS;
+        } else {
+            printf("MAX_MENU_ITEMS set to: %d\n", global_max_menu_items);
+        }
+    }
+    /* Optional second arg: tax percent (e.g. 5 or 8.5) */
+    if(argc > 2){
+        double t = atof(argv[2]);
+        if(t < 0.0 || t > 100.0){
+            printf("Invalid tax percent '%s'. Using default %.2f%%\n", argv[2], DEFAULT_TAX_PERCENT);
+            global_tax_percent = DEFAULT_TAX_PERCENT;
+        } else {
+            global_tax_percent = t;
+            printf("Tax percent set to: %.2f%% (from command line)\n", global_tax_percent);
+        }
+    } else {
+        printf("Tax percent: %.2f%% (default)\n", global_tax_percent);
+    }
 
     ensure_orders_file_exists();
 
